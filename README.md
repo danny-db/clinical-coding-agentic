@@ -14,6 +14,17 @@ returns ICD-10 codes with citations to a purpose-built React UI.
 Regenerate with <code>docs/architecture-prompt.txt</code>:
 <code>bricksmith generate-raw --prompt-file docs/architecture-prompt.txt --logo &lt;databricks&gt; --logo &lt;unity-catalog&gt; --logo &lt;delta&gt; --logo &lt;mlflow&gt; --aspect-ratio 16:9 --count 4</code></sub>
 
+## Watch the walkthrough
+
+<p align="center">
+  <a href="docs/walkthrough.mp4"><img src="docs/walkthrough-thumbnail.jpg" alt="Clinical Coding Assistant walkthrough video (1:31): the architecture on one page, then one patient coded end to end, with the live agent trace and each ICD-10-AM code with its confidence, reasoning and source citation." width="900"></a>
+</p>
+
+A 1.5-minute narrated tour: the architecture on one page, then one patient coded end to end in the app, with the live
+agent trace, each ICD-10-AM code with its confidence, reasoning and source citation, and the coder-review step.
+[Play the video](docs/walkthrough.mp4) · [captions](docs/walkthrough.srt) · Databricks staff can also watch it on
+[Google Drive](https://drive.google.com/file/d/1pvzIWMvDdIF8mnwxByl_DNoNIAroDpO7/view).
+
 ---
 
 ## What this demo shows

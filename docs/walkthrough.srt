@@ -1,0 +1,32 @@
+1
+00:00:00,000 --> 00:00:15,128
+Clinical coding turns a patient's record into the codes that drive funding and reimbursement. It's skilled, slow work, and every code has to be justified against the classification. This assistant does the lookup, and leaves the decision with the coder.
+
+2
+00:00:15,480 --> 00:00:29,320
+Here's how it's built. HL7 version two messages flow through a Lakeflow pipeline into governed gold tables, with a Genie space over them. The ICD-10-AM reference books are parsed, chunked and indexed in AI Search.
+
+3
+00:00:29,671 --> 00:00:39,743
+What the coder uses is one Databricks App: a React interface, and an agent that runs inside the same app on a Claude model, with every step traced in MLflow.
+
+4
+00:00:40,094 --> 00:00:50,046
+In the app, the patients with recorded allergies come straight from the HL7 tables. This patient has five, from mould and house dust mite to pollen and animal dander.
+
+5
+00:00:50,398 --> 00:01:03,493
+Assign ICD-10 codes, and the agent gets to work. It asks Genie for the patient's allergy records, then searches the ICD-10-AM reference for each one. Every step appears in the trace as it happens.
+
+6
+00:01:06,045 --> 00:01:14,053
+When it's done, each allergy has a code, a confidence, the wording from the reference, and the reasoning, with the source document it came from.
+
+7
+00:01:14,405 --> 00:01:23,924
+It's decision support, not automation. Any code that isn't in the retrieved reference text is dropped, and a qualified coder reviews every one before it's used.
+
+8
+00:01:24,275 --> 00:01:30,481
+It deploys as one Databricks Asset Bundle, with synthetic sample data, and the code is on GitHub.
+
