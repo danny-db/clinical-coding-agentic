@@ -1,0 +1,21 @@
+# AI Search (formerly Databricks Vector Search).
+#
+# The ENDPOINT is declarative — it has no dependencies, so the bundle owns it. Owning it here
+# is also the recovery mechanism: an AI Search endpoint has NO tags field, so it cannot carry
+# the RemoveAfter/DoNotDelete tags this workspace's janitor honours, and it therefore gets
+# reaped periodically. Deleting an endpoint destroys every index on it, which is exactly how
+# this demo lost `icd10_docs_chunked_index` twice. A long-lived shared endpoint would survive,
+# but the `one-env-shared-endpoint-*` pool is ACL'd and we have no CAN_USE on it.
+# So: when the demo comes back with "Unity Catalog entity …icd10_docs_chunked_index does not
+# exist", re-run `databricks bundle deploy -t west` (recreates the endpoint) and then
+# `databricks bundle run setup_job -t west` (rebuilds the index, grants and tags).
+#
+# The INDEX is created by notebooks/03_ai_search_index.py instead, because a delta-sync index
+# requires its source table to already exist and that table is produced by the setup job that
+# runs *after* deploy. Creating it in the notebook keeps the whole rebuild to one
+# `bundle deploy` + one `bundle run`.
+resources:
+  vector_search_endpoints:
+    clinical_coding_ai_search:
+      name: ${var.ai_search_endpoint}
+      endpoint_type: STANDARD

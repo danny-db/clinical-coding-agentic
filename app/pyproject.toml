@@ -1,0 +1,45 @@
+[project]
+name = "clinical-coding-agent"
+version = "1.0.0"
+description = "Agentic ICD-10 clinical coding assistant — MLflow AgentServer on Databricks Apps, serving a React SPA from the same app"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi>=0.129.0",
+    "uvicorn>=0.41.0",
+    "mlflow>=3.10.0",
+    "databricks-langchain>=0.17.0",
+    "databricks-agents>=1.9.3",
+    "databricks-ai-search>=0.78",
+    "databricks-sdk>=0.71.0",
+    "langchain>=1.0.0",
+    "langgraph>=1.1.0",
+    "langchain-mcp-adapters>=0.2.1",
+    "python-dotenv>=1.2.1",
+]
+
+[dependency-groups]
+dev = ["hatchling>=1.28.0", "pytest>=8.0.0"]
+
+[tool.uv]
+# Do NOT install the dev group by default. Databricks Apps runs `uv run start-app`, which
+# syncs the default groups — shipping pytest/hatchling into the container slows the build
+# and, worse, drags in transitive deps (pygments) that only exist in the lock under the
+# dev group. Use `uv sync --group dev` locally when you want the test tools.
+default-groups = []
+
+
+[project.scripts]
+# `start-app` is what Databricks Apps invokes (it matches the official agent templates and
+# the app's create-time config, which the apps API cannot update afterwards).
+# `start-server` is the same entry point, kept for local use.
+start-app = "agent_server.start_server:main"
+start-server = "agent_server.start_server:main"
+agent-evaluate = "agent_server.evaluate_agent:evaluate"
+preflight = "agent_server.preflight:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["agent_server"]

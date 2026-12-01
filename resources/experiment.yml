@@ -1,0 +1,7 @@
+# MLflow experiment for agent traces and evaluation runs.
+# Under the Apps hosting model the agent is NOT logged or registered as a model —
+# this experiment exists purely for tracing and `uv run agent-evaluate`.
+resources:
+  experiments:
+    clinical_coding_experiment:
+      name: /Users/${workspace.current_user.userName}/${bundle.name}-${bundle.target}

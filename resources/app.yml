@@ -1,0 +1,75 @@
+# THE Databricks App. One app, one URL:
+#   /            -> the React SPA (static files from app/client/dist)
+#   /invocations -> the agent (MLflow AgentServer, ResponsesAgent)
+#   /responses   -> OpenAI Responses-compatible endpoint
+# This replaces the previous split of "Streamlit app" + "Model Serving endpoint".
+resources:
+  apps:
+    clinical_coding_app:
+      name: ${var.app_name}
+      # The Apps API has no tags field, so the janitor signal goes in the description —
+      # matching the DO-NOT-DELETE naming already used elsewhere in this workspace.
+      # Renaming the app would change its URL, so don't.
+      description: "DO-NOT-DELETE (RemoveAfter ${var.remove_after}, owner danny.wong@databricks.com) — Agentic ICD-10 clinical coding assistant: Genie over HL7 + AI Search over ICD-10 reference text."
+      source_code_path: ../app
+      # Agent apps require MEDIUM or LARGE. SMALL is not supported.
+      compute_size: ${var.app_compute_size}
+
+      config:
+        command: ["uv", "run", "start-app"]
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: databricks
+          - name: MLFLOW_REGISTRY_URI
+            value: databricks-uc
+          - name: MLFLOW_EXPERIMENT_ID
+            value_from: experiment
+          - name: CLINICAL_CATALOG
+            value: ${var.catalog}
+          - name: CLINICAL_SCHEMA
+            value: ${var.schema}
+          - name: AI_SEARCH_INDEX
+            value: ${var.catalog}.${var.schema}.${var.ai_search_index}
+          # The Genie space is created by the setup job (it cannot exist until its
+          # source tables do), so the app resolves it by TITLE at runtime. That means no
+          # redeploy is needed after setup runs.
+          - name: GENIE_SPACE_TITLE
+            value: ${var.genie_space_title}
+          - name: LLM_ENDPOINT
+            value: ${var.llm_endpoint}
+          - name: SPA_DIST_DIR
+            value: client/dist
+          # Backs the SPA's patient list and AL1 segment queries.
+          - name: DATABRICKS_WAREHOUSE_ID
+            value: ${var.warehouse_id}
+
+      resources:
+        - name: experiment
+          experiment:
+            experiment_id: ${resources.experiments.clinical_coding_experiment.id}
+            permission: CAN_MANAGE
+
+        # The AI Search index is a UC securable; SELECT lets the app query it.
+        - name: ai_search_index
+          uc_securable:
+            securable_full_name: ${var.catalog}.${var.schema}.${var.ai_search_index}
+            securable_type: TABLE
+            permission: SELECT
+
+        - name: llm
+          serving_endpoint:
+            name: ${var.llm_endpoint}
+            permission: CAN_QUERY
+
+        - name: warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+
+      # Scopes for on-behalf-of-user auth. The agent runs as the app service
+      # principal by default; these make OBO available without a redeploy.
+      user_api_scopes:
+        - genie
+        - vector-search
+        - serving.serving-endpoints
+        - sql

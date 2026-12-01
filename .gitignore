@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment / secrets — never commit workspace credentials
+.env
+*.env
+!.env.example
+
+# Databricks bundle state
+.databricks/
+
+# Node / React build
+node_modules/
+app/client/dist/
+*.tsbuildinfo
+
+# Local logs and scratch
+*.log
+mlflow.db
+mlruns/
+backend.log
+frontend.log
+.DS_Store

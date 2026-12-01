@@ -1,0 +1,44 @@
+# OPT-IN — not deployed by default (the `.optional` suffix keeps it out of
+# `include: resources/*.yml`).
+#
+# Why it is off: e2-demo-west already has an "HL7 ingestion" pipeline that OWNS
+# gold_al1 / gold_pid / gold_msh / gold_evn / gold_pv1 / gold_obr / gold_obx / gold_cti in
+# healthcare_lifesciences.clinical_coding_assistant. A second pipeline cannot claim tables
+# another pipeline manages, so deploying this one there would fail. The agent reuses those
+# existing tables instead.
+#
+# ENABLE IT in a greenfield workspace (no HL7 tables yet):
+#   1. mv resources/pipeline.yml.optional resources/pipeline.yml
+#   2. add the pipeline + task back to resources/job_setup.yml:
+#        - task_key: run_hl7_pipeline
+#          depends_on: [{task_key: seed_data}]
+#          pipeline_task:
+#            pipeline_id: ${resources.pipelines.hl7_pipeline.id}
+#      and make create_genie_space depend on it.
+#   3. databricks bundle deploy && databricks bundle run setup_job
+#
+# The source (src/pipelines/hl7_pipeline.py) is the modernised version — current Lakeflow
+# API, expectations, recorded parse errors, generated segment columns (which fixed the
+# PV1_41-50 gap) — and is verified working: it built 11 tables from 1000 messages with zero
+# dropped rows in e2-demo-field-eng.
+# Lakeflow Declarative Pipeline: raw HL7 message files -> bronze -> silver -> gold.
+# hl7apy is declared here as a pipeline environment dependency rather than with a
+# `%pip install` inside the pipeline source (which is unsupported in Lakeflow).
+resources:
+  pipelines:
+    hl7_pipeline:
+      name: clinical-coding-hl7-ingest
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      serverless: true
+      continuous: false
+      photon: true
+      development: true
+      libraries:
+        - notebook:
+            path: ../src/pipelines/hl7_pipeline.py
+      environment:
+        dependencies:
+          - hl7apy==1.3.5
+      configuration:
+        source_volume_path: /Volumes/${var.catalog}/${var.schema}/${var.raw_volume}

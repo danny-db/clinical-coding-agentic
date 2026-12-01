@@ -1,0 +1,168 @@
+# =============================================================================
+# Clinical Coding Agentic System — Databricks Asset Bundle
+# =============================================================================
+# THIS FILE IS THE ONLY PLACE YOU EDIT to move the demo to a new workspace.
+# Every catalog, schema, endpoint and model name below flows into the notebooks,
+# the Lakeflow pipeline, the Genie space and the Databricks App by reference —
+# nothing is hardcoded downstream. See README.md § Configuration.
+# =============================================================================
+
+bundle:
+  name: clinical_coding_agentic
+
+variables:
+  # --- Unity Catalog -----------------------------------------------------------
+  catalog:
+    description: "Existing UC catalog to build into. Must already exist (see README prerequisites)."
+    default: healthcare_lifesciences
+  schema:
+    description: "Schema created by this bundle to hold every demo object."
+    default: clinical_coding_assistant
+  raw_volume:
+    description: "Volume that raw HL7 message files land in."
+    default: raw_layer
+  icd10_volume:
+    description: "Volume that the ICD-10 reference PDFs land in."
+    default: icd10
+
+  # --- AI Search (formerly Vector Search) --------------------------------------
+  ai_search_endpoint:
+    description: "Dedicated AI Search endpoint created by this bundle. An endpoint has no tags field, so it cannot carry the RemoveAfter/DoNotDelete tags the janitor honours — expect it to be reaped periodically, which destroys the index on it. Recover with `bundle deploy` then `bundle run setup_job`."
+    default: clinical-coding-ai-search
+  ai_search_index:
+    description: "Delta-sync index over the chunked ICD-10 text."
+    default: icd10_docs_chunked_index
+  embedding_endpoint:
+    description: "Embedding model used to index ICD-10 chunks."
+    default: databricks-gte-large-en
+
+  # --- Models ------------------------------------------------------------------
+  llm_endpoint:
+    description: "Reasoning model for the agent. Must exist in the target workspace."
+    default: databricks-claude-sonnet-5
+
+  # --- Genie -------------------------------------------------------------------
+  genie_space_title:
+    description: "Genie space the agent queries. Resolved by title at runtime. Reuses the existing space when one already has this title; the setup job only creates it if absent."
+    default: "HL7 Allergy"
+
+  # --- App ---------------------------------------------------------------------
+  app_name:
+    description: "Databricks App name. Serves BOTH the React SPA and the agent API."
+    default: clinical-coding-assistant
+  app_compute_size:
+    description: "Agent apps require MEDIUM or LARGE; SMALL is not supported."
+    default: MEDIUM
+
+  # --- Environment cleanup protection ------------------------------------------
+  # e2-demo-field-eng runs a janitor that reaps UNTAGGED resources. That is almost
+  # certainly what killed the previous version of this demo: its Genie space, AI Search
+  # endpoint, HL7 tables, app and serving endpoint had all vanished while the two tagged
+  # Delta tables survived. `RemoveAfter` (PascalCase, YYYY-MM-DD) is the convention in
+  # use here — 16 clusters and 30 jobs carry it.
+  remove_after:
+    description: "Janitor retention date (YYYY-MM-DD). Push this out before it lapses or the demo gets reaped."
+    default: "2027-12-31"
+
+  # --- Demo data ---------------------------------------------------------------
+  hl7_file_limit:
+    description: "How many HL7 sample files to seed. The source dataset holds ~72k."
+    default: 1000
+
+  warehouse_id:
+    description: "EXISTING serverless SQL warehouse. Referenced, not created — creating warehouses needs an entitlement this user lacks in e2-demo-west."
+    default: "75fd8278393d07eb"   # e2-demo-west "Shared Endpoint" (serverless, X-Large)
+
+include:
+  - resources/*.yml
+
+# The React SPA is built locally to app/client/dist and shipped as static files.
+# dist/ is gitignored, and bundle sync honours .gitignore — so force-include it,
+# otherwise the deployed app serves the API but 404s on every page.
+sync:
+  include:
+    - app/client/dist/**
+
+targets:
+  # The real demo. Workspace org 2556758628403379.
+  # NOTE: the host below is e2-demo-WEST. There is also a profile literally named
+  # `e2-demo-west` on this laptop that points at e2-demo-FIELD-ENG (org 1444828305810485) —
+  # a genuinely different workspace. Both hostnames resolve to the same IPs, so DNS cannot
+  # tell them apart; only the `o=` / x-databricks-org-id can. Use the `e2demowest` profile.
+  west:
+    default: true
+    presets:
+      pipelines_development: true
+      tags:
+        RemoveAfter: ${var.remove_after}
+        DoNotDelete: "true"
+        Owner: danny.wong@databricks.com
+        Project: clinical-coding-agentic
+    workspace:
+      host: https://e2-demo-west.cloud.databricks.com
+
+  # Scratch/portability copy in e2-demo-field-eng (org 1444828305810485). Kept because it
+  # proves the bundle deploys unchanged into a different workspace and catalog.
+  fieldeng:
+    presets:
+      pipelines_development: true
+      tags:
+        RemoveAfter: ${var.remove_after}
+        DoNotDelete: "true"
+        Owner: danny.wong@databricks.com
+        Project: clinical-coding-agentic
+    variables:
+      catalog: danny_catalog
+      schema: clinical_coding
+      genie_space_title: "Clinical Coding — HL7 Patient Data"
+      warehouse_id: "d19d711c389a4eca"   # the warehouse this bundle created in field-eng
+    workspace:
+      host: https://e2-demo-field-eng.cloud.databricks.com
+
+  # The stable home (1 Dec 2026): fe-vm-vdm-serverless-dw-demo (FEVM), Danny's default demo workspace. FEVM does not
+  # run the field-eng janitor, and it has no pre-existing HL7 pipeline, so this target runs the modernised one
+  # (src/pipelines/hl7_pipeline.py) as a setup step instead of reusing someone else's gold_* tables.
+  fevm:
+    presets:
+      pipelines_development: true
+      tags:
+        RemoveAfter: ${var.remove_after}
+        DoNotDelete: "true"
+        Owner: danny.wong@databricks.com
+        Project: clinical-coding-agentic
+    variables:
+      catalog: danny_catalog
+      schema: clinical_coding_assistant
+      genie_space_title: "HL7 Allergy - Clinical Coding"
+      warehouse_id: "4c97f6c0eff73127"   # FEVM serverless warehouse
+    workspace:
+      host: https://fe-vm-vdm-serverless-dw-demo.cloud.databricks.com
+    resources:
+      pipelines:
+        hl7_pipeline:
+          name: clinical-coding-hl7-ingest
+          catalog: ${var.catalog}
+          schema: ${var.schema}
+          serverless: true
+          continuous: false
+          photon: true
+          development: true
+          libraries:
+            - notebook:
+                path: ./src/pipelines/hl7_pipeline.py
+          environment:
+            dependencies:
+              - hl7apy==1.3.5
+          configuration:
+            source_volume_path: /Volumes/${var.catalog}/${var.schema}/${var.raw_volume}
+      jobs:
+        setup_job:
+          tasks:
+            - task_key: run_hl7_pipeline
+              depends_on:
+                - task_key: seed_data
+              pipeline_task:
+                pipeline_id: ${resources.pipelines.hl7_pipeline.id}
+            - task_key: create_genie_space   # DAB appends depends_on: this adds the pipeline to the base dependency
+              depends_on:
+                - task_key: run_hl7_pipeline

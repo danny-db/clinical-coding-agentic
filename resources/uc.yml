@@ -1,0 +1,9 @@
+# No resources are declared here any more.
+#
+# * SQL warehouse — referenced, not created. Creating one requires the "allow SQL endpoint
+#   creation" entitlement, which this user does not have in e2-demo-west
+#   (403 "not authorized to create SQL Endpoint"). Set the `warehouse_id` variable in
+#   databricks.yml instead; every target points at a warehouse that already exists.
+# * Schema and volumes — created idempotently by notebooks/01_seed_hl7_data.py. DAB dev mode
+#   rewrites UC schema names, and the target schema usually pre-dates the bundle and holds
+#   tables it does not own, so the bundle must never be able to drop it.

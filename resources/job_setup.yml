@@ -1,0 +1,92 @@
+# One idempotent setup job: seed data -> build the ICD-10 corpus -> create/sync the AI
+# Search index -> wire up Genie and grants. Safe to re-run.
+#
+# The HL7 pipeline is NOT a task here: e2-demo-west already has an "HL7 ingestion" pipeline
+# owning the gold_* tables, and the agent reuses them. See resources/pipeline.yml.optional
+# to enable the modernised pipeline in a greenfield workspace.
+resources:
+  jobs:
+    setup_job:
+      name: clinical-coding-setup
+      max_concurrent_runs: 1
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: raw_volume
+          default: ${var.raw_volume}
+        - name: icd10_volume
+          default: ${var.icd10_volume}
+        - name: ai_search_endpoint
+          default: ${var.ai_search_endpoint}
+        - name: ai_search_index
+          default: ${var.ai_search_index}
+        - name: embedding_endpoint
+          default: ${var.embedding_endpoint}
+        - name: hl7_file_limit
+          default: ${var.hl7_file_limit}
+        - name: genie_space_title
+          default: ${var.genie_space_title}
+        - name: remove_after
+          default: ${var.remove_after}
+        - name: app_name
+          default: ${var.app_name}
+
+      tasks:
+        - task_key: seed_data
+          notebook_task:
+            notebook_path: ../notebooks/01_seed_hl7_data.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+              raw_volume: "{{job.parameters.raw_volume}}"
+              icd10_volume: "{{job.parameters.icd10_volume}}"
+              hl7_file_limit: "{{job.parameters.hl7_file_limit}}"
+              # Lets the notebook find icd10-pdf/ in the bundle's synced files
+              # instead of downloading the PDFs from GitHub at runtime.
+              bundle_root: ${workspace.file_path}
+
+        - task_key: parse_and_chunk_icd10
+          depends_on:
+            - task_key: seed_data
+          notebook_task:
+            notebook_path: ../notebooks/02_icd10_parse_chunk.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+              icd10_volume: "{{job.parameters.icd10_volume}}"
+              embedding_endpoint: "{{job.parameters.embedding_endpoint}}"
+
+        - task_key: build_ai_search_index
+          depends_on:
+            - task_key: parse_and_chunk_icd10
+          notebook_task:
+            notebook_path: ../notebooks/03_ai_search_index.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+              ai_search_endpoint: "{{job.parameters.ai_search_endpoint}}"
+              ai_search_index: "{{job.parameters.ai_search_index}}"
+              remove_after: "{{job.parameters.remove_after}}"
+              raw_volume: "{{job.parameters.raw_volume}}"
+              icd10_volume: "{{job.parameters.icd10_volume}}"
+              embedding_endpoint: "{{job.parameters.embedding_endpoint}}"
+
+        # Depends on the index task because it re-applies the index SELECT grant, which
+        # notebook 03 drops whenever it has to recreate the index.
+        - task_key: create_genie_space
+          depends_on:
+            - task_key: build_ai_search_index
+          notebook_task:
+            notebook_path: ../notebooks/04_genie_space.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+              space_title: "{{job.parameters.genie_space_title}}"
+              warehouse_id: ${var.warehouse_id}
+              app_name: "{{job.parameters.app_name}}"
+              ai_search_index: "{{job.parameters.ai_search_index}}"
+              remove_after: "{{job.parameters.remove_after}}"
+              raw_volume: "{{job.parameters.raw_volume}}"
+              icd10_volume: "{{job.parameters.icd10_volume}}"

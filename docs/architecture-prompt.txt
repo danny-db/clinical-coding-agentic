@@ -1,0 +1,67 @@
+Create a clean, professional, LEFT-TO-RIGHT reference architecture diagram for a Databricks
+healthcare demo called "Clinical Coding Assistant". Light background (near-white #F7F8FA),
+generous white space, thin grey rounded-rectangle cards, dark charcoal text (#0B1220), and a
+single Databricks red accent (#FF3621) used ONLY for arrows, the column headings and the
+highlighted app container. Flat vector style. No 3D, no gradients, no drop shadows, no
+clip-art, no people, no human figures or avatars.
+
+CRITICAL TEXT RULE: render ONLY the quoted label text given below. Do NOT print any
+structural words from these instructions — never draw the words "LANE", "Card", "Column",
+"top", "below", or bare letters "A", "B", "C" as labels on the diagram.
+
+Five columns, evenly spaced left to right. Each column has a short uppercase heading in red
+above it, and the cards inside it are vertically centred so the columns do not look empty.
+
+Column one, heading "SOURCES". Two stacked cards.
+  Upper card: bold "raw_layer", smaller line "HL7 v2 messages · 1,000 files"
+  Lower card: bold "icd10", smaller line "ICD-10-AM reference PDFs · 6 files"
+  Put the Unity Catalog logo once, centred above these two cards.
+
+Column two, heading "INGEST & PREP". Two stacked cards.
+  Upper card: bold "Lakeflow Declarative Pipeline", smaller line "Auto Loader · hl7apy UDF"
+  Lower card: bold "Setup job", smaller line "parse PDFs · chunk · index"
+
+Column three, heading "GOVERNED DATA". Two stacked cards.
+  Upper card: bold "gold_al1 · gold_all · gold_pid", smaller line "+ 5 more HL7 segment tables"
+  Lower card: bold "icd10_docs_chunked", smaller line "3,246 chunks · Change Data Feed on"
+  Put the Delta logo once, centred above these two cards.
+
+Column four, heading "RETRIEVAL". Two stacked cards.
+  Upper card: bold "Genie space — HL7 Allergy", smaller line "managed MCP · /api/2.0/mcp/genie"
+  Lower card: bold "AI Search index", smaller line "hybrid search + reranker"
+
+Column five, heading "ONE DATABRICKS APP". Draw ONE tall rounded container with a thick red
+border and a very pale red fill, so it clearly reads as a single deployable unit. Place the
+Databricks logo centred at the top inside it. Inside, three stacked white cards:
+  "React SPA", smaller line "GET /"
+  "Coding API", smaller line "/api/code-patient · SSE"
+  "MLflow AgentServer", smaller line "ResponsesAgent · /invocations"
+Place the MLflow logo small, inside the MLflow AgentServer card only.
+
+To the right of that container, outside it, two small separate cards stacked vertically:
+  "Claude Sonnet 5", smaller line "reasoning model"
+  "MLflow experiment", smaller line "traces + evaluation"
+Put the MLflow logo in the MLflow experiment card. Render "Claude Sonnet 5" as TEXT ONLY and
+draw NO logo, icon or mark of any kind for it.
+
+At the far left, vertically centred, one small card reading "Clinical coder".
+
+Thin red arrows with clear arrowheads, exactly these:
+  "Clinical coder" into the "React SPA" card
+  raw_layer → Lakeflow Declarative Pipeline → gold tables card → Genie space
+  icd10 → Setup job → icd10_docs_chunked → AI Search index
+  Genie space → MLflow AgentServer
+  AI Search index → MLflow AgentServer
+  React SPA → Coding API → MLflow AgentServer (short arrows inside the container)
+  Claude Sonnet 5 → MLflow AgentServer
+  MLflow AgentServer → MLflow experiment
+
+Use the supplied logo images EXACTLY as provided — do not redraw, restyle, recolour, simplify
+or invent them. The Unity Catalog logo is a ring of small coloured squares and triangles
+around a dark hexagon: reproduce it precisely, do not turn it into a grid or a chart. Only
+four logos appear anywhere in this diagram: Unity Catalog, Delta, Databricks, MLflow. For
+every other product name — Lakeflow, Genie, AI Search, React, Claude Sonnet 5 — render the
+NAME AS TEXT ONLY and draw NO logo, icon, glyph or mark for it.
+
+All text must be crisp, correctly spelled and legible. No title banner, no legend, no footer,
+no watermark, no extra decoration.
