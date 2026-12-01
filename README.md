@@ -17,12 +17,12 @@ Regenerate with <code>docs/architecture-prompt.txt</code>:
 ## Watch the walkthrough
 
 <p align="center">
-  <a href="docs/walkthrough.mp4"><img src="docs/walkthrough-thumbnail.jpg" alt="Clinical Coding Assistant walkthrough video (1:31): the architecture on one page, then one patient coded end to end, with the live agent trace and each ICD-10-AM code with its confidence, reasoning and source citation." width="900"></a>
+  <a href="https://youtu.be/LywqcHKJmyU"><img src="docs/walkthrough-thumbnail.jpg" alt="Clinical Coding Assistant walkthrough video (1:31): the architecture on one page, then one patient coded end to end, with the live agent trace and each ICD-10-AM code with its confidence, reasoning and source citation." width="900"></a>
 </p>
 
 A 1.5-minute narrated tour: the architecture on one page, then one patient coded end to end in the app, with the live
 agent trace, each ICD-10-AM code with its confidence, reasoning and source citation, and the coder-review step.
-[Play the video](docs/walkthrough.mp4) · [captions](docs/walkthrough.srt)
+[Watch on YouTube](https://youtu.be/LywqcHKJmyU) · [captions](docs/walkthrough.srt)
 
 ---
 
