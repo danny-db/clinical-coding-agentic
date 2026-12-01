@@ -22,8 +22,7 @@ Regenerate with <code>docs/architecture-prompt.txt</code>:
 
 A 1.5-minute narrated tour: the architecture on one page, then one patient coded end to end in the app, with the live
 agent trace, each ICD-10-AM code with its confidence, reasoning and source citation, and the coder-review step.
-[Play the video](docs/walkthrough.mp4) · [captions](docs/walkthrough.srt) · Databricks staff can also watch it on
-[Google Drive](https://drive.google.com/file/d/1pvzIWMvDdIF8mnwxByl_DNoNIAroDpO7/view).
+[Play the video](docs/walkthrough.mp4) · [captions](docs/walkthrough.srt)
 
 ---
 
